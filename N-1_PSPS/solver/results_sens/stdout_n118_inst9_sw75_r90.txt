@@ -1,0 +1,79 @@
+DESKTOP-ASQ3AP9
+2026-11-20 13:17:15.147235
+{'inst': 0, 'families': 'default', 'level': 2, 'mipfocus': 0, 'gomorypasses': 100, 'threads': 0, 'timelimit': 7200.0, 'nodefilestart': 400, 'nodefiledir': '.', 'seed': 0, 'data': '../../matpower/case118', 'lines': '../../matpower/case118/lines_118_sw75_inst9.csv', 'ratio': 0.9, 'label': 'n118_inst9_sw75_r90', 'nbus': 118, 'out': 'results_sens'}
+Set parameter Username
+Academic license - for non-commercial use only - expires 2027-05-25
+Set parameter LogFile to value "results_sens/grblog_n118_inst9_sw75_r90.txt"
+Set parameter Threads to value 0
+Set parameter TimeLimit to value 7200
+Set parameter NodefileStart to value 400
+Set parameter NodefileDir to value "."
+Set parameter Seed to value 0
+Set parameter MIPFocus to value 0
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (win64 - Windows 10.0 (19045.2))
+
+CPU model: Intel(R) Core(TM) i7-7700 CPU @ 3.60GHz, instruction set [SSE2|AVX|AVX2]
+Thread count: 4 physical cores, 8 logical processors, using up to 8 threads
+
+Non-default parameters:
+TimeLimit  7200
+NodefileStart  400
+
+Optimize a model with 124948 rows, 109908 columns and 526759 nonzeros (Min)
+Model fingerprint: 0x01eca74f
+Model has 186 linear objective coefficients
+Variable types: 109604 continuous, 304 integer (304 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 8e+02]
+  Objective range  [1e+00, 1e+01]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [1e+00, 4e+03]
+
+Presolve removed 58622 rows and 44558 columns
+Presolve time: 1.78s
+Presolved: 66326 rows, 65350 columns, 314349 nonzeros
+Variable types: 65235 continuous, 115 integer (115 binary)
+Deterministic concurrent LP optimizer: primal and dual simplex
+Showing primal log only...
+
+Concurrent spin time: 0.00s
+
+Solved with dual simplex
+
+Root relaxation: objective 4.475658e+02, 4547 iterations, 0.49 seconds (0.40 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0  447.56581    0   21          -  447.56581      -     -    2s
+H    0     0                     531.0000000  447.56581  15.7%     -    2s
+H    0     0                     521.0000000  447.56581  14.1%     -    2s
+H    0     0                     519.0000000  447.56581  13.8%     -    3s
+H    0     0                     505.0000000  447.56581  11.4%     -    3s
+     0     0  474.17572    0   18  505.00000  474.17572  6.10%     -    3s
+H    0     0                     492.0000000  474.69187  3.52%     -    3s
+H    0     0                     489.0000000  474.69187  2.93%     -    4s
+H    0     0                     488.0000000  474.69187  2.73%     -    4s
+     0     0  477.06520    0   10  488.00000  477.06520  2.24%     -    4s
+     0     0  477.06520    0   19  488.00000  477.06520  2.24%     -    5s
+     0     0  477.14168    0   12  488.00000  477.14168  2.23%     -    6s
+H    0     0                     480.0000000  477.25618  0.57%     -    6s
+H    0     0                     478.0000000  477.25618  0.16%     -    6s
+     0     0  477.25618    0   12  478.00000  477.25618  0.16%     -    6s
+
+Cutting planes:
+  Gomory: 8
+  Cover: 1
+  Implied bound: 11
+  MIR: 2
+  Zero half: 7
+
+Explored 1 nodes (10480 simplex iterations) in 6.72 seconds (5.34 work units)
+Thread count was 8 (of 8 available processors)
+
+Solution count 9: 478 480 488 ... 531
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 4.780000000000e+02, best bound 4.780000000000e+02, gap 0.0000%
+True
+{'run': 'n118_inst9_sw75_r90', 'ratio': 0.9, 'lines_file': 'lines_118_sw75_inst9.csv', 'served_mw': 3718.43, 'served_pct': 90.0, 'total_risk': 1021, 'risk_pct': 46.82, 'off_buses': 27, 'off_lines': 82, 'off_gens': 7, 'n_switchable': 140, 'inst': 0, 'families': 'default', 'level': 2, 'mipfocus': 0, 'gomorypasses': 100, 'threads': 0, 'status': 2, 'obj': 478.0, 'bound': 478.0, 'gap': 0.0, 'runtime': 6.7230000495910645, 'nodes': 1.0, 'peak_mem_gb': 0.0, 'wall_s': 12.6, 'host': 'DESKTOP-ASQ3AP9', 'gurobi': '13.0.3'}

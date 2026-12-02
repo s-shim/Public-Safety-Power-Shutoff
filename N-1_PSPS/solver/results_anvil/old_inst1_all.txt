@@ -1,0 +1,22 @@
+
+Gurobi 11.0.2 (linux64) logging started Fri Nov 20 11:29:55 2026
+
+Set parameter LogFile to value "results_anvil/grblog_n1354_inst1_all_L2_mf3.txt"
+Set parameter Threads to value 32
+Set parameter TimeLimit to value 172000
+Set parameter NodefileStart to value 400
+Set parameter NodefileDir to value "/anvil/scratch/x-sangho/grb_nodefiles/22328557"
+Set parameter MIPFocus to value 3
+Set parameter Cuts to value 2
+Set parameter GomoryPasses to value 100
+
+Gurobi 11.0.2 (linux64) logging started Fri Nov 20 11:32:56 2026
+
+Set parameter LogFile to value "results_anvil/grblog_n1354_inst1_all_L2_mf3.txt"
+Set parameter Threads to value 32
+Set parameter TimeLimit to value 172000
+Set parameter NodefileStart to value 400
+Set parameter NodefileDir to value "/anvil/scratch/x-sangho/grb_nodefiles/22328616"
+Set parameter MIPFocus to value 3
+Set parameter Cuts to value 2
+Set parameter GomoryPasses to value 100

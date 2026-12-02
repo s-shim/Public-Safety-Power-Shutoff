@@ -1,0 +1,117 @@
+DESKTOP-ASQ3AP9
+2026-11-20 23:57:20.276578
+{'inst': 0, 'families': 'default', 'level': 2, 'mipfocus': 0, 'gomorypasses': 100, 'threads': 0, 'timelimit': 7200.0, 'nodefilestart': 400, 'nodefiledir': '.', 'seed': 0, 'data': '../../matpower/case300', 'lines': '../../matpower/case300/lines_300_sw75_inst10.csv', 'ratio': 0.9, 'label': 'n300_inst10_sw75_r90', 'nbus': 300, 'out': 'results_sens'}
+Set parameter Username
+Academic license - for non-commercial use only - expires 2027-05-25
+Set parameter LogFile to value "results_sens/grblog_n300_inst10_sw75_r90.txt"
+Set parameter Threads to value 0
+Set parameter TimeLimit to value 7200
+Set parameter NodefileStart to value 400
+Set parameter NodefileDir to value "."
+Set parameter Seed to value 0
+Set parameter MIPFocus to value 0
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (win64 - Windows 10.0 (19045.2))
+
+CPU model: Intel(R) Core(TM) i7-7700 CPU @ 3.60GHz, instruction set [SSE2|AVX|AVX2]
+Thread count: 4 physical cores, 8 logical processors, using up to 8 threads
+
+Non-default parameters:
+TimeLimit  7200
+NodefileStart  400
+
+Optimize a model with 627760 rows, 510129 columns and 2475701 nonzeros (Min)
+Model fingerprint: 0x92828815
+Model has 411 linear objective coefficients
+Variable types: 509418 continuous, 711 integer (711 binary)
+Coefficient statistics:
+  Matrix range     [3e-01, 2e+03]
+  Objective range  [1e+00, 1e+01]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [1e+00, 1e+04]
+
+Presolve removed 291333 rows and 221751 columns (presolve time = 5s)...
+Presolve removed 331192 rows and 242529 columns (presolve time = 10s)...
+Presolve removed 331191 rows and 242528 columns
+Presolve time: 11.66s
+Presolved: 296569 rows, 267601 columns, 1314062 nonzeros
+Variable types: 267301 continuous, 300 integer (300 binary)
+Deterministic concurrent LP optimizer: primal simplex, dual simplex, and barrier
+Showing barrier log only...
+
+Root barrier log...
+
+Ordering time: 0.36s
+
+Barrier statistics:
+ Dense cols : 298
+ AA' NZ     : 1.253e+06
+ Factor NZ  : 8.373e+06 (roughly 300 MB of memory)
+ Factor Ops : 7.261e+08 (less than 1 second per iteration)
+ Threads    : 1
+
+                  Objective                Residual
+Iter       Primal          Dual         Primal    Dual     Compl     Time
+   0   9.23333294e+04 -1.90225440e+06  4.73e+03 6.30e-01  5.63e+02    15s
+   1   9.24020906e+04 -1.90452640e+06  4.41e+03 7.27e+00  5.25e+02    16s
+   2   9.26203443e+04 -1.90464702e+06  4.11e+03 6.50e+00  4.85e+02    16s
+
+Barrier performed 2 iterations in 16.10 seconds (11.59 work units)
+Barrier solve interrupted - model solved by another algorithm
+
+Concurrent spin time: 0.18s
+
+Solved with dual simplex
+
+Root simplex log...
+
+Iteration    Objective       Primal Inf.    Dual Inf.      Time
+   13668    7.7886703e+02   0.000000e+00   0.000000e+00     16s
+
+Root relaxation: objective 7.788670e+02, 13668 iterations, 4.05 seconds (2.47 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0  778.86703    0   45          -  778.86703      -     -   17s
+H    0     0                     930.0000000  778.86703  16.3%     -   17s
+H    0     0                     921.0000000  778.86703  15.4%     -   18s
+H    0     0                     917.0000000  778.86703  15.1%     -   19s
+H    0     0                     910.0000000  778.86703  14.4%     -   19s
+     0     0  808.22147    0   81  910.00000  808.22147  11.2%     -   22s
+     0     0  833.10713    0   44  910.00000  833.10713  8.45%     -   27s
+     0     0  833.97139    0   44  910.00000  833.97139  8.35%     -   28s
+     0     0  834.07882    0   44  910.00000  834.07882  8.34%     -   31s
+     0     0  835.04671    0   49  910.00000  835.04671  8.24%     -   33s
+     0     0  835.35242    0   52  910.00000  835.35242  8.20%     -   35s
+H    0     0                     903.0000000  835.46813  7.48%     -   35s
+     0     0  835.62578    0   46  903.00000  835.62578  7.46%     -   37s
+     0     0  835.65439    0   46  903.00000  835.65439  7.46%     -   38s
+     0     0  835.65439    0   46  903.00000  835.65439  7.46%     -   39s
+     0     0  835.70657    0   46  903.00000  835.70657  7.45%     -   42s
+     0     0  835.70657    0   44  903.00000  835.70657  7.45%     -   43s
+H    0     0                     872.0000000  836.60221  4.06%     -   45s
+     0     2  836.60221    0   44  872.00000  836.60221  4.06%     -   47s
+    11    11  844.71233    4   29  872.00000  840.21233  3.65%   615   51s
+    30    21  859.83936    7   12  872.00000  847.56816  2.80%   883   55s
+H   31    21                     868.0000000  847.56816  2.35%   855   55s
+H   35    21                     852.0000000  847.56816  0.52%   801   55s
+
+Cutting planes:
+  Gomory: 13
+  Cover: 2
+  Implied bound: 51
+  MIR: 7
+  Flow cover: 3
+  Zero half: 29
+  RLT: 3
+  Relax-and-lift: 1
+
+Explored 56 nodes (58352 simplex iterations) in 56.33 seconds (46.65 work units)
+Thread count was 8 (of 8 available processors)
+
+Solution count 8: 852 868 872 ... 930
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 8.520000000000e+02, best bound 8.520000000000e+02, gap 0.0000%
+True
+{'run': 'n300_inst10_sw75_r90', 'ratio': 0.9, 'lines_file': 'lines_300_sw75_inst10.csv', 'served_mw': 12359.24, 'served_pct': 90.0, 'total_risk': 2192, 'risk_pct': 38.87, 'off_buses': 147, 'off_lines': 239, 'off_gens': 36, 'n_switchable': 308, 'inst': 0, 'families': 'default', 'level': 2, 'mipfocus': 0, 'gomorypasses': 100, 'threads': 0, 'status': 2, 'obj': 852.0, 'bound': 852.0, 'gap': 0.0, 'runtime': 56.34100008010864, 'nodes': 56.0, 'peak_mem_gb': 0.0, 'wall_s': 95.8, 'host': 'DESKTOP-ASQ3AP9', 'gurobi': '13.0.3'}

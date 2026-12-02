@@ -1,0 +1,90 @@
+
+Gurobi 13.0.3 (win64) logging started Fri Nov 20 13:03:20 2026
+
+Set parameter LogFile to value "results_sens/grblog_n118_inst6_r80.txt"
+Set parameter Threads to value 0
+Set parameter TimeLimit to value 7200
+Set parameter NodefileStart to value 400
+Set parameter NodefileDir to value "."
+Set parameter Seed to value 0
+Set parameter MIPFocus to value 0
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (win64 - Windows 10.0 (19045.2))
+
+CPU model: Intel(R) Core(TM) i7-7700 CPU @ 3.60GHz, instruction set [SSE2|AVX|AVX2]
+Thread count: 4 physical cores, 8 logical processors, using up to 8 threads
+
+Non-default parameters:
+TimeLimit  7200
+NodefileStart  400
+
+Optimize a model with 124856 rows, 109908 columns and 526575 nonzeros (Min)
+Model fingerprint: 0x64db6fce
+Model has 186 linear objective coefficients
+Variable types: 109604 continuous, 304 integer (304 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 8e+02]
+  Objective range  [1e+00, 1e+01]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [1e+00, 3e+03]
+
+Presolve removed 53871 rows and 40161 columns
+Presolve time: 1.89s
+Presolved: 70985 rows, 69747 columns, 341455 nonzeros
+Variable types: 69567 continuous, 180 integer (180 binary)
+Deterministic concurrent LP optimizer: primal and dual simplex
+Showing primal log only...
+
+Concurrent spin time: 0.02s
+
+Solved with dual simplex
+
+Root relaxation: objective 2.352478e+02, 9812 iterations, 0.67 seconds (0.56 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0  235.24783    0   61          -  235.24783      -     -    3s
+H    0     0                     451.0000000  235.24783  47.8%     -    3s
+H    0     0                     448.0000000  235.24783  47.5%     -    3s
+H    0     0                     379.0000000  286.41162  24.4%     -    5s
+     0     0  286.41162    0   84  379.00000  286.41162  24.4%     -    5s
+     0     0  288.86041    0   85  379.00000  288.86041  23.8%     -    5s
+     0     0  311.82423    0   80  379.00000  311.82423  17.7%     -    7s
+     0     0  311.88622    0   80  379.00000  311.88622  17.7%     -    7s
+     0     0  317.15576    0   80  379.00000  317.15576  16.3%     -    8s
+     0     0  317.65879    0   82  379.00000  317.65879  16.2%     -    9s
+     0     0  317.65879    0   82  379.00000  317.65879  16.2%     -    9s
+     0     0  320.07592    0   84  379.00000  320.07592  15.5%     -   10s
+H    0     0                     361.0000000  320.26002  11.3%     -   11s
+     0     0  320.26002    0   83  361.00000  320.26002  11.3%     -   11s
+     0     0  320.31921    0   84  361.00000  320.31921  11.3%     -   11s
+     0     0  320.31921    0   84  361.00000  320.31921  11.3%     -   11s
+     0     0  320.31921    0   84  361.00000  320.31921  11.3%     -   12s
+     0     0  320.49677    0   83  361.00000  320.49677  11.2%     -   13s
+     0     0  321.13565    0   83  361.00000  321.13565  11.0%     -   13s
+     0     0  321.13565    0   83  361.00000  321.13565  11.0%     -   14s
+     0     0  321.13565    0   79  361.00000  321.13565  11.0%     -   15s
+     0     2  321.13565    0   79  361.00000  321.13565  11.0%     -   15s
+    60    73  339.95468   13   38  361.00000  324.59867  10.1%   848   20s
+*  202   178              38     357.0000000  326.06004  8.67%   502   24s
+H  209   188                     343.0000000  326.06004  4.94%   504   24s
+H  216   188                     337.0000000  326.06004  3.25%   509   24s
+   219   169     cutoff   16       337.00000  326.06004  3.25%   506   25s
+
+Cutting planes:
+  Gomory: 12
+  Cover: 4
+  Implied bound: 45
+  MIR: 39
+  Flow cover: 19
+  Inf proof: 1
+  Zero half: 53
+  RLT: 2
+
+Explored 546 nodes (202895 simplex iterations) in 29.66 seconds (27.49 work units)
+Thread count was 8 (of 8 available processors)
+
+Solution count 7: 337 343 357 ... 451
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 3.370000000000e+02, best bound 3.370000000000e+02, gap 0.0000%

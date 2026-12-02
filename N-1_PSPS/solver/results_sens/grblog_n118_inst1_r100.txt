@@ -1,0 +1,71 @@
+
+Gurobi 13.0.3 (win64) logging started Fri Nov 20 12:47:15 2026
+
+Set parameter LogFile to value "results_sens/grblog_n118_inst1_r100.txt"
+Set parameter Threads to value 0
+Set parameter TimeLimit to value 7200
+Set parameter NodefileStart to value 400
+Set parameter NodefileDir to value "."
+Set parameter Seed to value 0
+Set parameter MIPFocus to value 0
+Gurobi Optimizer version 13.0.3 build v13.0.3rc0 (win64 - Windows 10.0 (19045.2))
+
+CPU model: Intel(R) Core(TM) i7-7700 CPU @ 3.60GHz, instruction set [SSE2|AVX|AVX2]
+Thread count: 4 physical cores, 8 logical processors, using up to 8 threads
+
+Non-default parameters:
+TimeLimit  7200
+NodefileStart  400
+
+Optimize a model with 124856 rows, 109908 columns and 526575 nonzeros (Min)
+Model fingerprint: 0x714b2fd8
+Model has 186 linear objective coefficients
+Variable types: 109604 continuous, 304 integer (304 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 8e+02]
+  Objective range  [1e+00, 1e+01]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [1e+00, 4e+03]
+
+Presolve removed 68004 rows and 50059 columns
+Presolve time: 1.16s
+Presolved: 56852 rows, 59849 columns, 261753 nonzeros
+Variable types: 59755 continuous, 94 integer (94 binary)
+Deterministic concurrent LP optimizer: primal and dual simplex
+Showing primal log only...
+
+Concurrent spin time: 0.00s
+
+Solved with dual simplex
+
+Root relaxation: objective 6.110000e+02, 4453 iterations, 0.41 seconds (0.34 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0  611.00000    0   15          -  611.00000      -     -    1s
+H    0     0                     654.0000000  611.00000  6.57%     -    1s
+     0     0  619.33333    0   21  654.00000  619.33333  5.30%     -    2s
+H    0     0                     650.0000000  619.66667  4.67%     -    2s
+H    0     0                     637.0000000  619.66667  2.72%     -    2s
+H    0     0                     629.0000000  619.66667  1.48%     -    2s
+     0     0  622.00000    0   11  629.00000  622.00000  1.11%     -    3s
+     0     0  622.00000    0   15  629.00000  622.00000  1.11%     -    4s
+     0     0  622.00000    0   22  629.00000  622.00000  1.11%     -    4s
+H    0     0                     628.0000000  622.00000  0.96%     -    4s
+H    0     0                     622.0000000  622.00000  0.00%     -    4s
+     0     0  622.00000    0   22  622.00000  622.00000  0.00%     -    4s
+
+Cutting planes:
+  Gomory: 4
+  Implied bound: 1
+  Zero half: 10
+  RLT: 1
+
+Explored 1 nodes (9325 simplex iterations) in 4.67 seconds (3.95 work units)
+Thread count was 8 (of 8 available processors)
+
+Solution count 6: 622 628 629 ... 654
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 6.220000000000e+02, best bound 6.220000000000e+02, gap 0.0000%
