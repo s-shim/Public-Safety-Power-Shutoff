@@ -1,0 +1,2 @@
+Nodes,inst,totalDemand,ratioDemandRequired,totalRiskArray,minRisk,ratioRisk,Time,B&B Nodes,Security,Machine,Spanning
+1354,11,47205.59011249995,0.9,10900,3310.0,0.3036697247706422,168016.18365502357,962.0,True,psps-nine,False
