@@ -1,0 +1,19 @@
+{
+ "run": "n1354_inst1_all_L2_mf3",
+ "inst": 1,
+ "families": "all",
+ "level": 2,
+ "mipfocus": 3,
+ "gomorypasses": 100,
+ "threads": 32,
+ "status": 2,
+ "obj": 3543.0,
+ "bound": 3543.0,
+ "gap": 0.0,
+ "runtime": 164542.28034496307,
+ "nodes": 5838.0,
+ "peak_mem_gb": 312.8,
+ "wall_s": 166351.1,
+ "host": "b005.anvil.rcac.purdue.edu",
+ "gurobi": "11.0.2"
+}

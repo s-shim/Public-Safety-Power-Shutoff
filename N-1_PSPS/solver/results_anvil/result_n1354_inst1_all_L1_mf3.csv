@@ -1,0 +1,2 @@
+Nodes,inst,totalDemand,ratioDemandRequired,totalRiskArray,minRisk,ratioRisk,Time,B&B Nodes,Security,Machine,Spanning
+1354,1,47205.59011249995,0.9,11007,3545.0,0.3220677750522395,168001.82650589943,529.0,True,b010.anvil.rcac.purdue.edu,False
