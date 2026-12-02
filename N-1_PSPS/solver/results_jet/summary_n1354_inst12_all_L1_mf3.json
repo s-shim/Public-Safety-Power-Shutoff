@@ -1,0 +1,19 @@
+{
+ "run": "n1354_inst12_all_L1_mf3",
+ "inst": 12,
+ "families": "all",
+ "level": 1,
+ "mipfocus": 3,
+ "gomorypasses": 100,
+ "threads": 32,
+ "status": 9,
+ "obj": 3429.0,
+ "bound": 3418.0,
+ "gap": 0.0032079323417906094,
+ "runtime": 168020.01777005196,
+ "nodes": 2567.0,
+ "peak_mem_gb": 311.3,
+ "wall_s": 170040.8,
+ "host": "psps-l1all",
+ "gurobi": "11.0.2"
+}
