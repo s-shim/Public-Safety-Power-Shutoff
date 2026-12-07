@@ -84,8 +84,34 @@ python acpf_check.py --dispatch minmax --keep_all_gens --shunt_scale 0.3 \
 Requirements: `numpy`, `scipy`, `pandas`, `pandapower`, `numba` (speed), `casadi` (AC-OPF; Ipopt is
 bundled).
 
-## Next step
+## ARR from the full network (phase 2 only)
 
-Phase 2 of ARR starting from the full network: randomized rounding de-energizes lines to lower the
-risk, and a candidate is accepted only if it passes the DC check and then the AC check above, with
-the states that failed most often checked first and early exit.
+`arr_ac.py` lowers the risk starting from the reinforced full network. A rounded candidate is
+accepted only if it has lower risk and passes, in this order, (1) the topological N−1 test,
+(2) the DC check of the paper (served demand ≥ D̲ in the base case and after every outage in L_C,
+with the ratings of `limits_1354_ac.csv`), and (3) the AC check above. The DC and AC checks start
+with the states that failed most recently and stop at the first failure, so most candidates are
+rejected in seconds; a full check (about 100 s DC and 10 min AC on one core) is run only for a
+candidate that will be accepted. ARR settings follow the paper: seed at the centroid 0.5,
+decelerator 1/(1+e^{4·RMSD}), reset probability min(1, n/20)·RMSD, independent workers
+(`--share` lets workers adopt the best network found by any worker).
+
+Workspace test (instance 1, one core): the first acceptance (risk 11,007 → 10,967) took 97 s for
+the DC check and 620 s for the AC check (1,286 states).
+
+On Anvil (from this folder):
+
+```
+bash setup_anvil.sh                                   # once: AC packages + self-test
+sbatch --export=ALL,INST=1 arr_ac.slurm               # 64 workers, 46 h search
+sbatch --export=ALL,INST=1,SHARE=--share arr_ac.slurm # optional: shared best
+```
+
+Output in `results_arr_ac/inst<k>/`: `log_arr_ac_inst<k>.csv` (one row per acceptance: time,
+worker, trial, risk, buses, lines, AC states checked), `opt_arr_ac_inst<k>_w<w>.csv` (each
+worker's best network, same format as the paper's solutions) and `stats_inst<k>_w<w>.csv`
+(counts of rejections by reason, every 10 min).
+
+Note: the AC check serves all energized demand. Letting demand be shed down to D̲ freely lowers
+the load and raises voltages above Vmax at the current setpoints (base case Vmax 1.122 p.u.), so
+that variant (`ACChecker(dmin=...)`) is kept only as an option.

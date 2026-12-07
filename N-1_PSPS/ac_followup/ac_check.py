@@ -29,7 +29,7 @@ DATA = os.path.join(HERE, '..', '..', 'matpower', 'case1354pegase')
 class ACChecker:
     def __init__(self, limits=os.path.join(HERE, 'limits_1354_ac.csv'), condensers=(('5317', '500'),),
                  vset_file=os.path.join(HERE, 'vset_opf_base.csv'), shunt_scale=0.3,
-                 vtol=1e-4, ltol=1e-6):
+                 vtol=1e-4, ltol=1e-6, dmin=None):
         m = load_m(os.path.join(HERE, 'case1354pegase.m'))
         self.m = m
         self.BUS, self.GEN, self.BR = m['bus'], m['gen'], m['branch']
@@ -62,6 +62,7 @@ class ACChecker:
         self.vset = dict(pd.read_csv(vset_file).values) if vset_file else None
         self.shunt_scale = shunt_scale
         self.vtol, self.ltol = vtol, ltol
+        self.dmin = dmin          # None: serve all energized demand; else total served >= dmin (free demand)
         self._net = None
         self._key = None
 
@@ -93,12 +94,25 @@ class ACChecker:
         bounds[ai[self.refk] if self.refk in ai else 0] = (0, 0)
         bounds += [(-rate[l], rate[l]) if rated[l] else (None, None) for l in br]
         bounds += [(0, gcap[g]) for g in gl] + [(0, dem[k]) for k in ab] + [(0, 1)]
-        obj = np.concatenate([np.zeros(n + L), 1e-6 * self.cost[gl], 1e7 * np.ones(n), [1e3]])
-        res = linprog(obj, A_ub=Aub, b_ub=np.zeros(Gn), A_eq=A, b_eq=b, bounds=bounds, method='highs')
+        if self.dmin is None:
+            obj = np.concatenate([np.zeros(n + L), 1e-6 * self.cost[gl], 1e7 * np.ones(n), [1e3]])
+            res = linprog(obj, A_ub=Aub, b_ub=np.zeros(Gn), A_eq=A, b_eq=b, bounds=bounds, method='highs')
+        else:
+            # free demand: shed s_i in [0, d_i] unpenalized, total served sum(d - s) >= dmin
+            row = coo_matrix((np.ones(n), (np.zeros(n, int), n + L + Gn + np.arange(n))), shape=(1, nv)).tocsr()
+            from scipy.sparse import vstack
+            Aub2 = vstack([Aub, row]).tocsr()
+            bub2 = np.concatenate([np.zeros(Gn), [dem[ab].sum() - self.dmin]])
+            obj = np.concatenate([np.zeros(n + L), 1e-6 * self.cost[gl], np.zeros(n), [1e3]])
+            res = linprog(obj, A_ub=Aub2, b_ub=bub2, A_eq=A, b_eq=b, bounds=bounds, method='highs')
+            if res.status != 0:
+                return None, None, None
         if res.status != 0:
-            return None, None
+            return None, None, None
         g = np.zeros(self.ng); g[gl] = res.x[n + L:n + L + Gn]
-        return g, float(res.x[n + L + Gn:n + L + Gn + n].sum())
+        served = np.zeros(self.nb); served[ab] = dem[ab] - res.x[n + L + Gn:n + L + Gn + n]
+        shed = 0.0 if self.dmin is not None else float(res.x[n + L + Gn:n + L + Gn + n].sum())
+        return g, shed, served
 
     # ---------- AC model ----------
     def _build(self, on_bus):
@@ -114,6 +128,8 @@ class ACChecker:
         P0 = BUS[:, 2]
         sc = np.where(P0 > 0, self.d_uc / np.where(P0 > 0, P0, 1), 0.0)
         qd = dict(zip(self.busnum, BUS[:, 3] * sc))
+        net._qratio = np.array([qd[b] / self.d_uc[self.bidx[b]] if self.d_uc[self.bidx[b]] > 0 else 0.0 for b in net.load.bus])
+        net._lbus = np.array([self.bidx[b] for b in net.load.bus])
         dem = np.where(on_bus, self.d_uc, 0.0)
         net.load['p_mw'] = [dem[self.bidx[b]] for b in net.load.bus]
         net.load['q_mvar'] = [qd[b] if on_bus[self.bidx[b]] else 0.0 for b in net.load.bus]
@@ -139,9 +155,11 @@ class ACChecker:
             self._net = self._build(on_bus); self._key = key
         return self._net
 
-    def ac_pf(self, on_bus, active, g_dc):
+    def ac_pf(self, on_bus, active, g_dc, served=None):
         from qlim import runpp_qlim, restore
         net = self._get_net(on_bus)
+        if served is not None:
+            p = served[net._lbus]; net.load['p_mw'] = p; net.load['q_mvar'] = p * net._qratio
         GEN, BUS, gcap, rate, rated, ng, nl = self.GEN, self.BUS, self.gcap, self.rate, self.rated, self.ng, self.nl
         restore(net)
         isl = net._br_ty == 'line'
@@ -179,14 +197,14 @@ class ACChecker:
         if c is not None:
             active[c - 1] = False
         t = time.time()
-        g, shed = self.dc_dispatch(on_bus, active)
+        g, shed, served = self.dc_dispatch(on_bus, active)
         out = {'cont': c}
         if g is None:
             out.update({'dc_ok': False, 'pass': False}); return out
         out.update({'dc_ok': True, 'dc_shed_MW': shed})
         if shed >= 0.1:                      # DC already fails: skip the AC power flow
             out.update({'pass': False, 'sec': time.time() - t}); return out
-        out.update(self.ac_pf(on_bus, active, g))
+        out.update(self.ac_pf(on_bus, active, g, served))
         out['pass'] = bool(shed < 0.1 and out.get('converged') and out['n_over100'] == 0
                            and out['n_vlow'] == 0 and out['n_vhigh'] == 0)
         out['sec'] = time.time() - t
@@ -197,6 +215,8 @@ class ACChecker:
         return [None] + [l + 1 for l in range(self.nl) if self.cont[l] and on_br[l]]
 
     def check(self, on_bus, on_br, states=None, early_exit=True):
+        if not on_bus[self.refk]:
+            return False, [{'cont': None, 'pass': False, 'reason': 'slack bus de-energized'}]
         if states is None:
             states = self.states_of(on_br)
         rows = []
