@@ -115,3 +115,29 @@ worker's best network, same format as the paper's solutions) and `stats_inst<k>_
 Note: the AC check serves all energized demand. Letting demand be shed down to D̲ freely lowers
 the load and raises voltages above Vmax at the current setpoints (base case Vmax 1.122 p.u.), so
 that variant (`ACChecker(dmin=...)`) is kept only as an option.
+
+## Starting from the DC-ARR solution (repair, then ARR)
+
+Finding (instance 4, DC-ARR network of worker 54, risk 4,080): the network is DC N-1 secure but **not
+AC feasible even in the base case**. An AC-OPF that maximizes served demand (re-dispatch, voltages
+and ratings enforced, shedding allowed) serves at most 41,595 MW < D̲ = 42,485 MW; losses are
+1,109 MW and the binding limits are bus voltages at 0.9 p.u. (generation in the island is 56 GW).
+
+AC criterion used here (`--criterion opf`): a state passes if an AC-OPF with corrective re-dispatch
+and load shedding serves at least D̲ — the AC counterpart of the corrective DC model of the paper.
+One AC-OPF takes about 1 s. The fixed-rule check of `ac_check.py` (DC dispatch + AC power flow at the
+full-network voltage setpoints, `--criterion pf`) is much stricter on sparse networks: their base
+case fails it even when the AC-OPF serves more than D̲, because the setpoints were tuned for the full
+network.
+
+`repair_ac.py` re-energizes the lines of the full network within radius r of the buses where the
+AC-OPF sheds load (or of a failing outage), widening r when the same trouble repeats, drops newly
+closed contingency lines that are bridges, and stops when the base case and every outage pass and
+the DC check of the paper still holds. Instance 4: 170 lines closed, risk 4,080 → 4,893, all 698
+states pass, DC secure, 16 min on one core (`results_repair/`). ARR phase 2 then lowers the risk
+from there:
+
+```
+python repair_ac.py --inst 4 --start ../solver/results_arr_k0/opt_arr_n1354_inst4_paper_w54.csv
+sbatch --export=ALL,INST=4,EXTRA="--criterion opf --start results_repair/opt_repaired_arr_n1354_inst4_paper_w54.csv",TAG=_opf arr_ac.slurm
+```

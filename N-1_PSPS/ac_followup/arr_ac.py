@@ -39,6 +39,10 @@ ap.add_argument('--seed', type=int, default=0)
 ap.add_argument('--out', default=os.path.join(HERE, 'results_arr_ac'))
 ap.add_argument('--unlimited', type=float, default=99999)
 ap.add_argument('--share', action='store_true', help='workers adopt the best network found by any worker')
+ap.add_argument('--start', default='full', help="'full' or an opt_*.csv network (e.g. from repair_ac.py)")
+ap.add_argument('--criterion', choices=('opf', 'pf'), default='pf',
+                help='AC check per state: pf = DC dispatch + AC power flow (ac_check.py); '
+                     'opf = AC-OPF with re-dispatch and shedding serves >= Dmin (as the DC model of the paper)')
 ap.add_argument('--no_ac', action='store_true', help='DC check only (for comparison)')
 args = ap.parse_args()
 UNL = args.unlimited
@@ -129,6 +133,46 @@ def ac_check(checker, vbus, on, order):
     return ok, len(rows)
 
 
+AC_RATES = (('434', 1050), ('1067', 1019), ('896', 338))
+
+
+class OPFChecker:
+    """a state passes if an AC-OPF (re-dispatch, voltages free, load shedding allowed) serves >= Dmin."""
+    def __init__(self):
+        import acopf
+        self.acopf = acopf
+
+    def served(self, on_bus, on_br, out=(), x0=None):
+        f = self.acopf.build_and_solve
+        r = f(out_branches=out, shed=True, on_bus=on_bus, on_br=on_br, condensers=(('5317', '500'),),
+              rate_over=AC_RATES, x0=x0)
+        if not r['success'] and out and x0 is None:
+            rb = f(shed=True, on_bus=on_bus, on_br=on_br, condensers=(('5317', '500'),), rate_over=AC_RATES)
+            if rb['success']:
+                r = f(out_branches=out, shed=True, on_bus=on_bus, on_br=on_br, condensers=(('5317', '500'),),
+                      rate_over=AC_RATES, x0=rb['x'])
+        return DBAR[on_bus].sum() - r['shed_MW'] if r['success'] else -np.inf
+
+    def states_of(self, on_br):
+        return [None] + [l + 1 for l in range(NL) if CONT[l] and on_br[l]]
+
+    def check(self, on_bus, on_br, states=None, early_exit=True):
+        rows = []
+        for c in (states if states is not None else self.states_of(on_br)):
+            sv = self.served(on_bus, on_br, () if c is None else (c,))
+            rows.append({'cont': c, 'pass': sv >= DMIN, 'served': sv})
+            if early_exit and sv < DMIN:
+                return False, rows
+        return all(r['pass'] for r in rows), rows
+
+
+def load_start():
+    if args.start == 'full':
+        return np.ones(NL)
+    sol = pd.read_csv(args.start); val = dict(zip(sol['varName'], sol['varVal']))
+    return np.array([1.0 if val.get('Z[%s]' % l, 0) > 0.5 else 0.0 for l in LINE_ID])
+
+
 def save(z, w, tag):
     vbus, on = component(z)
     vs = set(vbus.tolist())
@@ -142,10 +186,13 @@ def worker(w, t0, logpath, lock, shared):
     import warnings; warnings.filterwarnings('ignore')
     checker = None
     if not args.no_ac:
-        from ac_check import ACChecker
-        checker = ACChecker(limits=args.limits)
+        if args.criterion == 'opf':
+            checker = OPFChecker()
+        else:
+            from ac_check import ACChecker
+            checker = ACChecker(limits=args.limits)
     rng = np.random.default_rng(args.seed * 1000 + w)
-    zbest = np.ones(NL); _, on0 = component(zbest); zbest = np.zeros(NL); zbest[on0] = 1.0
+    _, on0 = component(load_start()); zbest = np.zeros(NL); zbest[on0] = 1.0
     best = RISK[on0].sum()
     seed = np.full(NL, 0.5)
     dc_order, ac_order = [], []
@@ -206,12 +253,13 @@ def worker(w, t0, logpath, lock, shared):
 if __name__ == '__main__':
     os.makedirs(args.out, exist_ok=True)
     logpath = os.path.join(args.out, 'log_arr_ac_inst%d.csv' % args.inst)
-    _, on0 = component(np.ones(NL))
+    _, on0 = component(load_start())
     with open(logpath, 'w') as f:
         f.write('time,worker,trial,risk,buses,lines,ac_states\n')
-        f.write('0,-1,0,%.1f,%d,%d,0\n' % (RISK[on0].sum(), NB, len(on0)))
-    print('inst %d: Dmin %.1f MW, full-network risk %.0f, %d workers, %.0f s, AC check %s'
-          % (args.inst, DMIN, RISK[on0].sum(), args.workers, args.total, 'off' if args.no_ac else 'on'), flush=True)
+        f.write('0,-1,0,%.1f,%d,%d,0\n' % (RISK[on0].sum(), len(component(load_start())[0]), len(on0)))
+    print('inst %d: Dmin %.1f MW, start %s risk %.0f, %d workers, %.0f s, AC check %s'
+          % (args.inst, DMIN, args.start, RISK[on0].sum(), args.workers, args.total,
+             'off' if args.no_ac else args.criterion), flush=True)
     mgr = mp.Manager(); lock = mgr.Lock(); shared = mgr.dict()
     z0 = np.zeros(NL); z0[on0] = 1.0
     shared['risk'] = RISK[on0].sum(); shared['z'] = z0.tobytes()

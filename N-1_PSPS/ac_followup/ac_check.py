@@ -98,12 +98,13 @@ class ACChecker:
             obj = np.concatenate([np.zeros(n + L), 1e-6 * self.cost[gl], 1e7 * np.ones(n), [1e3]])
             res = linprog(obj, A_ub=Aub, b_ub=np.zeros(Gn), A_eq=A, b_eq=b, bounds=bounds, method='highs')
         else:
-            # free demand: shed s_i in [0, d_i] unpenalized, total served sum(d - s) >= dmin
+            # paper's demand model: shed s_i in [0, d_i] allowed, total served sum(d - s) >= dmin;
+            # shedding is still penalized, so as much demand as possible is served (no artificial light load)
             row = coo_matrix((np.ones(n), (np.zeros(n, int), n + L + Gn + np.arange(n))), shape=(1, nv)).tocsr()
             from scipy.sparse import vstack
             Aub2 = vstack([Aub, row]).tocsr()
             bub2 = np.concatenate([np.zeros(Gn), [dem[ab].sum() - self.dmin]])
-            obj = np.concatenate([np.zeros(n + L), 1e-6 * self.cost[gl], np.zeros(n), [1e3]])
+            obj = np.concatenate([np.zeros(n + L), 1e-6 * self.cost[gl], 1e7 * np.ones(n), [1e3]])
             res = linprog(obj, A_ub=Aub2, b_ub=bub2, A_eq=A, b_eq=b, bounds=bounds, method='highs')
             if res.status != 0:
                 return None, None, None
