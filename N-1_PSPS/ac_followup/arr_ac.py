@@ -17,6 +17,12 @@ Cost: a rejected candidate is cheap (early exit); an accepted one needs the full
 the full AC check (~1,290 power flows, ~10 min) on one core.
 
     python arr_ac.py --inst 1 --workers 64 --total 165600 --out results_arr_ac [--share]
+
+Pipeline (--pipeline T0): every worker independently runs
+  AC Phase 0  DC ARR phase 2 from --start (default: the full network), DC check only, for T0 seconds;
+  AC Phase 1  repair_ac.repair of its own Phase 0 network (AC-OPF criterion);
+  AC Phase 2  ARR phase 2 from its repaired network, DC check then AC-OPF check (OPFChecker), until --total.
+    python arr_ac.py --inst 4 --workers 64 --pipeline 86400 --total 174600 --out results_pipeline/inst4
 """
 import argparse, math, os, sys, time
 import multiprocessing as mp
@@ -43,6 +49,9 @@ ap.add_argument('--start', default='full', help="'full' or an opt_*.csv network 
 ap.add_argument('--criterion', choices=('opf', 'pf'), default='pf',
                 help='AC check per state: pf = DC dispatch + AC power flow (ac_check.py); '
                      'opf = AC-OPF with re-dispatch and shedding serves >= Dmin (as the DC model of the paper)')
+ap.add_argument('--pipeline', type=float, default=0,
+                help='seconds of AC Phase 0; if > 0 every worker runs AC Phase 0 (DC only) -> AC Phase 1 '
+                     '(repair_ac) -> AC Phase 2 (DC + AC-OPF check) until --total')
 ap.add_argument('--no_ac', action='store_true', help='DC check only (for comparison)')
 args = ap.parse_args()
 UNL = args.unlimited
@@ -182,28 +191,23 @@ def save(z, w, tag):
         os.path.join(args.out, 'opt_arr_ac_inst%d_w%d%s.csv' % (args.inst, w, tag)), index=False)
 
 
-def worker(w, t0, logpath, lock, shared):
+def search(w, z_start, checker, t_end, stage, t0, logpath, lock, shared):
+    """ARR phase 2 from z_start until t_end; a candidate must pass topology, DC and (if checker) AC checks."""
     import warnings; warnings.filterwarnings('ignore')
-    checker = None
-    if not args.no_ac:
-        if args.criterion == 'opf':
-            checker = OPFChecker()
-        else:
-            from ac_check import ACChecker
-            checker = ACChecker(limits=args.limits)
-    rng = np.random.default_rng(args.seed * 1000 + w)
-    _, on0 = component(load_start()); zbest = np.zeros(NL); zbest[on0] = 1.0
+    rng = np.random.default_rng(args.seed * 1000 + w + 100000 * stage)
+    _, on0 = component(z_start); zbest = np.zeros(NL); zbest[on0] = 1.0
     best = RISK[on0].sum()
     seed = np.full(NL, 0.5)
     dc_order, ac_order = [], []
     cnt = dict(trials=0, same=0, worse=0, topo=0, dc_base=0, dc_cont=0, ac_fail=0, accepted=0)
     nlocal = 0; last_stat = time.time()
-    statpath = os.path.join(args.out, 'stats_inst%d_w%d.csv' % (args.inst, w))
-    while time.time() - t0 < args.total:
+    sfx = '' if not args.pipeline else '_p%d' % stage
+    statpath = os.path.join(args.out, 'stats_inst%d_w%d%s.csv' % (args.inst, w, sfx))
+    while time.time() < t_end:
         cnt['trials'] += 1
-        if args.share and shared['risk'] < best - 1e-9:
+        if args.share and shared['stage%d' % stage][0] < best - 1e-9:
             with lock:
-                best = shared['risk']; zbest = np.frombuffer(shared['z'], dtype=float).copy()
+                best, zb = shared['stage%d' % stage]; zbest = np.frombuffer(zb, dtype=float).copy()
         r0, r1 = rng.random(NL), rng.random(NL)
         z = np.where(seed * r0 < (1 - seed) * (1 - r1), 0.0, 1.0)
         vbus, on = component(z)
@@ -234,20 +238,52 @@ def worker(w, t0, logpath, lock, shared):
                     else:
                         cnt['accepted'] += 1
                         best = risk; zbest = zc
-                        save(zbest, w, '')
+                        save(zbest, w, sfx)
                         if args.share:
                             with lock:
-                                if risk < shared['risk']:
-                                    shared['risk'] = risk; shared['z'] = zc.tobytes()
+                                if risk < shared['stage%d' % stage][0]:
+                                    shared['stage%d' % stage] = (risk, zc.tobytes())
                         with lock:
                             with open(logpath, 'a') as f:
-                                f.write('%.1f,%d,%d,%.1f,%d,%d,%d\n' % (time.time() - t0, w, cnt['trials'], risk, len(vbus), len(on), nst))
+                                f.write('%.1f,%d,%d,%d,%.1f,%d,%d,%d\n' % (time.time() - t0, w, stage, cnt['trials'], risk, len(vbus), len(on), nst))
         rmsd = math.sqrt(np.mean((seed - 0.5) ** 2))
         alpha = 1.0 / (1.0 + math.exp(4 * rmsd))
         seed = (1 - alpha) * seed + alpha * zbest
         if time.time() - last_stat > 600:
             pd.DataFrame([dict(time=time.time() - t0, best=best, **cnt)]).to_csv(statpath, index=False); last_stat = time.time()
     pd.DataFrame([dict(time=time.time() - t0, best=best, **cnt)]).to_csv(statpath, index=False)
+    return zbest
+
+
+def make_checker(kind):
+    if kind == 'opf':
+        return OPFChecker()
+    from ac_check import ACChecker
+    return ACChecker(limits=args.limits)
+
+
+def worker(w, t0, logpath, lock, shared):
+    if not args.pipeline:
+        search(w, load_start(), None if args.no_ac else make_checker(args.criterion), t0 + args.total, 0,
+               t0, logpath, lock, shared)
+        return
+    # AC Phase 0: DC ARR phase 2 from the start network (DC check only)
+    z0 = search(w, load_start(), None, t0 + args.pipeline, 0, t0, logpath, lock, shared)
+    # AC Phase 1: repair this worker's own Phase 0 network
+    import repair_ac
+    repair_ac.init(args.inst)
+    rlog = open(os.path.join(args.out, 'repair_inst%d_w%d.log' % (args.inst, w)), 'w')
+    z1, ok, info = repair_ac.repair(z0, log=lambda s: (rlog.write(s + '\n'), rlog.flush()))
+    rlog.close()
+    _, on1 = component(z1)
+    save(z1, w, '_p1')
+    with lock:
+        with open(logpath, 'a') as f:
+            f.write('%.1f,%d,1,0,%.1f,%d,%d,%d\n' % (time.time() - t0, w, RISK[on1].sum(), info['buses'], len(on1), int(ok)))
+    if not ok:
+        return
+    # AC Phase 2: ARR phase 2 from the repaired network, DC check then AC-OPF check
+    search(w, z1, make_checker('opf'), t0 + args.total, 2, t0, logpath, lock, shared)
 
 
 if __name__ == '__main__':
@@ -255,14 +291,16 @@ if __name__ == '__main__':
     logpath = os.path.join(args.out, 'log_arr_ac_inst%d.csv' % args.inst)
     _, on0 = component(load_start())
     with open(logpath, 'w') as f:
-        f.write('time,worker,trial,risk,buses,lines,ac_states\n')
-        f.write('0,-1,0,%.1f,%d,%d,0\n' % (RISK[on0].sum(), len(component(load_start())[0]), len(on0)))
+        f.write('time,worker,stage,trial,risk,buses,lines,ac_states\n')
+        f.write('0,-1,0,0,%.1f,%d,%d,0\n' % (RISK[on0].sum(), len(component(load_start())[0]), len(on0)))
     print('inst %d: Dmin %.1f MW, start %s risk %.0f, %d workers, %.0f s, AC check %s'
           % (args.inst, DMIN, args.start, RISK[on0].sum(), args.workers, args.total,
-             'off' if args.no_ac else args.criterion), flush=True)
+             ('pipeline: phase 0 %.0f s, then repair + opf' % args.pipeline) if args.pipeline else
+             ('off' if args.no_ac else args.criterion)), flush=True)
     mgr = mp.Manager(); lock = mgr.Lock(); shared = mgr.dict()
     z0 = np.zeros(NL); z0[on0] = 1.0
-    shared['risk'] = RISK[on0].sum(); shared['z'] = z0.tobytes()
+    for st in (0, 2):
+        shared['stage%d' % st] = (np.inf if st else RISK[on0].sum(), z0.tobytes())
     t0 = time.time()
     ps = [mp.Process(target=worker, args=(w, t0, logpath, lock, shared)) for w in range(args.workers)]
     for p in ps: p.start()

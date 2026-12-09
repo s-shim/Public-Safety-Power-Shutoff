@@ -141,3 +141,29 @@ from there:
 python repair_ac.py --inst 4 --start ../solver/results_arr_k0/opt_arr_n1354_inst4_paper_w54.csv
 sbatch --export=ALL,INST=4,EXTRA="--criterion opf --start results_repair/opt_repaired_arr_n1354_inst4_paper_w54.csv",TAG=_opf arr_ac.slurm
 ```
+
+## Pipeline: AC Phase 0 → AC Phase 1 → AC Phase 2 (per worker)
+
+The Phase 0 flow MILP of the paper needs too much memory, so here every worker independently runs:
+
+| Stage | What | Time |
+|---|---|---|
+| AC Phase 0 | DC ARR phase 2 from the AC-reinforced full network (topology + DC check) | 24 h |
+| AC Phase 1 | `repair_ac.repair` of the worker's own Phase 0 network (AC-OPF criterion) | ~20 min |
+| AC Phase 2 | ARR phase 2 from the repaired network: DC check, then AC-OPF check of every state | to 48.5 h |
+
+Repairing every worker's network separately keeps 64 different starting points for AC Phase 2, which
+makes it less likely that the search stalls in one local optimum.
+
+```
+sbatch --export=ALL,INST=4 pipeline_ac.slurm      # 64 cores, 50 h limit
+python status_pipeline.py 4 6 3                   # best / median / worst risk per stage
+```
+
+Output in `results_pipeline/inst<k>/`: `log_arr_ac_inst<k>.csv` (column `stage`: 0, 1, 2; for stage 1,
+`ac_states` = 1 if the repair succeeded), `opt_arr_ac_inst<k>_w<w>_p0/_p1/_p2.csv` (each worker's network
+after each stage), `repair_inst<k>_w<w>.log`, `stats_inst<k>_w<w>_p0/_p2.csv`.
+
+Workspace test (instance 4, 2 workers, Phase 0 shortened to 120 s from the DC-ARR network): both
+repairs succeeded (risk 4,077 → 4,945 and 4,080 → 4,893, 702 and 698 states, ~17 min); each worker then
+had one AC Phase 2 acceptance within ~17 min (4,941 and 4,888).
