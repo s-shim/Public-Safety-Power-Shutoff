@@ -52,6 +52,8 @@ ap.add_argument('--criterion', choices=('opf', 'pf'), default='pf',
 ap.add_argument('--pipeline', type=float, default=0,
                 help='seconds of AC Phase 0; if > 0 every worker runs AC Phase 0 (DC only) -> AC Phase 1 '
                      '(repair_ac) -> AC Phase 2 (DC + AC-OPF check) until --total')
+ap.add_argument('--skip_p0', action='store_true',
+                help='pipeline without AC Phase 0: worker w repairs --start (may contain {w}) and runs AC Phase 2')
 ap.add_argument('--no_ac', action='store_true', help='DC check only (for comparison)')
 args = ap.parse_args()
 UNL = args.unlimited
@@ -175,10 +177,10 @@ class OPFChecker:
         return all(r['pass'] for r in rows), rows
 
 
-def load_start():
+def load_start(w=0):
     if args.start == 'full':
         return np.ones(NL)
-    sol = pd.read_csv(args.start); val = dict(zip(sol['varName'], sol['varVal']))
+    sol = pd.read_csv(args.start.format(w=w)); val = dict(zip(sol['varName'], sol['varVal']))
     return np.array([1.0 if val.get('Z[%s]' % l, 0) > 0.5 else 0.0 for l in LINE_ID])
 
 
@@ -201,7 +203,7 @@ def search(w, z_start, checker, t_end, stage, t0, logpath, lock, shared):
     dc_order, ac_order = [], []
     cnt = dict(trials=0, same=0, worse=0, topo=0, dc_base=0, dc_cont=0, ac_fail=0, accepted=0)
     nlocal = 0; last_stat = time.time()
-    sfx = '' if not args.pipeline else '_p%d' % stage
+    sfx = '' if not (args.pipeline or args.skip_p0) else '_p%d' % stage
     statpath = os.path.join(args.out, 'stats_inst%d_w%d%s.csv' % (args.inst, w, sfx))
     while time.time() < t_end:
         cnt['trials'] += 1
@@ -263,12 +265,15 @@ def make_checker(kind):
 
 
 def worker(w, t0, logpath, lock, shared):
-    if not args.pipeline:
-        search(w, load_start(), None if args.no_ac else make_checker(args.criterion), t0 + args.total, 0,
+    if not args.pipeline and not args.skip_p0:
+        search(w, load_start(w), None if args.no_ac else make_checker(args.criterion), t0 + args.total, 0,
                t0, logpath, lock, shared)
         return
     # AC Phase 0: DC ARR phase 2 from the start network (DC check only)
-    z0 = search(w, load_start(), None, t0 + args.pipeline, 0, t0, logpath, lock, shared)
+    if args.skip_p0:
+        z0 = load_start(w)
+    else:
+        z0 = search(w, load_start(w), None, t0 + args.pipeline, 0, t0, logpath, lock, shared)
     # AC Phase 1: repair this worker's own Phase 0 network
     import repair_ac
     repair_ac.init(args.inst)
@@ -295,6 +300,7 @@ if __name__ == '__main__':
         f.write('0,-1,0,0,%.1f,%d,%d,0\n' % (RISK[on0].sum(), len(component(load_start())[0]), len(on0)))
     print('inst %d: Dmin %.1f MW, start %s risk %.0f, %d workers, %.0f s, AC check %s'
           % (args.inst, DMIN, args.start, RISK[on0].sum(), args.workers, args.total,
+             'repair of each worker start + opf' if args.skip_p0 else
              ('pipeline: phase 0 %.0f s, then repair + opf' % args.pipeline) if args.pipeline else
              ('off' if args.no_ac else args.criterion)), flush=True)
     mgr = mp.Manager(); lock = mgr.Lock(); shared = mgr.dict()

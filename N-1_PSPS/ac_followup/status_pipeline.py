@@ -1,8 +1,9 @@
-"""Progress of the AC pipeline jobs:  python status_pipeline.py [inst ...]"""
+"""Progress of the AC pipeline jobs:  python status_pipeline.py [results_dir] [inst ...]"""
 import sys, glob, os, pandas as pd
-insts = [int(x) for x in sys.argv[1:]] or [4, 6, 3]
+insts = [int(x) for x in sys.argv[1:] if x.isdigit()] or [4, 6, 3]
 for k in insts:
-    f = 'results_pipeline/inst%d/log_arr_ac_inst%d.csv' % (k, k)
+    root = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].isdigit() else 'results_pipeline'
+    f = '%s/inst%d/log_arr_ac_inst%d.csv' % (root, k, k)
     if not os.path.exists(f):
         print('inst%d: no log' % k); continue
     d = pd.read_csv(f); w = d[d.worker >= 0]

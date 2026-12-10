@@ -167,3 +167,14 @@ after each stage), `repair_inst<k>_w<w>.log`, `stats_inst<k>_w<w>_p0/_p2.csv`.
 Workspace test (instance 4, 2 workers, Phase 0 shortened to 120 s from the DC-ARR network): both
 repairs succeeded (risk 4,077 → 4,945 and 4,080 → 4,893, 702 and 698 states, ~17 min); each worker then
 had one AC Phase 2 acceptance within ~17 min (4,941 and 4,888).
+
+## From the paper's DC-ARR solutions (MILP Phase 0 → DC Phase 1 → DC Phase 2), then AC
+
+`repair_paper.slurm`: worker w repairs the paper's solution `opt_arr_n1354_inst<k>_paper_w<w>.csv`
+(AC Phase 1), then runs AC Phase 2 (DC check + AC-OPF check) until 24.5 h. Same stages as the pipeline
+without AC Phase 0, so the two starts (MILP vs full network) can be compared stage by stage.
+
+```
+for k in 4 6 3; do sbatch --export=ALL,INST=$k repair_paper.slurm; done
+python status_pipeline.py results_from_paper 4 6 3
+```
