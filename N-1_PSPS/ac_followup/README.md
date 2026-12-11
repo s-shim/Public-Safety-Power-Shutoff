@@ -178,3 +178,17 @@ without AC Phase 0, so the two starts (MILP vs full network) can be compared sta
 for k in 4 6 3; do sbatch --export=ALL,INST=$k repair_paper.slurm; done
 python status_pipeline.py results_from_paper 4 6 3
 ```
+
+## AC Phase 0 for 48 hours (continuation)
+
+`continue_p0.slurm` runs AC Phase 0 for 24 more hours, worker w starting from its own 24-hour Phase 0
+network of the pipeline run (new random stream, ARR seed restarted at the centroid). `compare_p0.py`
+compares AC Phase 0 after 24 h and 48 h with the paper's DC-ARR Phase 1 (first secure network) and
+Phase 2.
+
+```
+for k in 4 6 3; do sbatch --export=ALL,INST=$k continue_p0.slurm; done
+python compare_p0.py 4 6 3
+```
+Note: a worker's 48-h value is its best over the continuation; a worker without an acceptance in the
+continuation keeps no row there, so the 24-h values remain the reference for it.

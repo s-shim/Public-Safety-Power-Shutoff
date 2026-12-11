@@ -178,7 +178,9 @@ class OPFChecker:
 
 
 def load_start(w=0):
-    if args.start == 'full':
+    if args.start == 'full' or not os.path.exists(args.start.format(w=w)):
+        if args.start != 'full':
+            print('worker %d: %s not found, starting from the full network' % (w, args.start.format(w=w)), flush=True)
         return np.ones(NL)
     sol = pd.read_csv(args.start.format(w=w)); val = dict(zip(sol['varName'], sol['varVal']))
     return np.array([1.0 if val.get('Z[%s]' % l, 0) > 0.5 else 0.0 for l in LINE_ID])
