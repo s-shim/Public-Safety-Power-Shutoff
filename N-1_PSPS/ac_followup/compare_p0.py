@@ -9,11 +9,17 @@ for k in insts:
     first = p[p.phase == 2].groupby('worker').head(1)
     out.append('MILP %.0f | DC-ARR Phase 1 best %.0f (%d workers) | Phase 2 best %.0f'
                % (pd.read_csv(paper % k).risk.iloc[0], first.risk.min(), len(first), p[p.phase == 2].risk.min()))
-    for name, f, cond in (('AC Phase 0 24 h', 'results_pipeline/inst%d/log_arr_ac_inst%d.csv' % (k, k), 'stage == 0'),
-                          ('AC Phase 0 48 h', 'results_p0_48h/inst%d/log_arr_ac_inst%d.csv' % (k, k), 'stage == 0')):
-        if not os.path.exists(f):
-            out.append('%s: no log' % name); continue
-        d = pd.read_csv(f).query('worker >= 0 and ' + cond)
-        last = d.groupby('worker').risk.min()
-        out.append('%s: best %.0f, median %.0f, worst %.0f (%d workers)' % (name, last.min(), last.median(), last.max(), last.size))
+    f24 = 'results_pipeline/inst%d/log_arr_ac_inst%d.csv' % (k, k)
+    f48 = 'results_p0_48h/inst%d/log_arr_ac_inst%d.csv' % (k, k)
+    if not os.path.exists(f24):
+        out.append('AC Phase 0 24 h: no log'); print('\n   '.join(out)); continue
+    d24 = pd.read_csv(f24).query('worker >= 0 and stage == 0').groupby('worker').risk.min()
+    rows = [('AC Phase 0 24 h', d24)]
+    if os.path.exists(f48):
+        d = pd.read_csv(f48).query('worker >= 0').groupby('worker').risk.min()
+        rows.append(('AC Phase 0 48 h', pd.concat([d24, d], axis=1).min(axis=1)))
+    else:
+        out.append('AC Phase 0 48 h: no log')
+    for name, v in rows:
+        out.append('%s: best %.0f, median %.0f, worst %.0f (%d workers)' % (name, v.min(), v.median(), v.max(), v.size))
     print('\n   '.join(out))

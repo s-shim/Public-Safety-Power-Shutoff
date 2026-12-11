@@ -190,5 +190,4 @@ Phase 2.
 for k in 4 6 3; do sbatch --export=ALL,INST=$k continue_p0.slurm; done
 python compare_p0.py 4 6 3
 ```
-Note: a worker's 48-h value is its best over the continuation; a worker without an acceptance in the
-continuation keeps no row there, so the 24-h values remain the reference for it.
+A worker's 48-h value is the lower of its 24-h value and its best in the continuation.
